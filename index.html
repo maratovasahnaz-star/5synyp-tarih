@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Адамзаттың пайда болуы - Үлкен Экспедиция</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kelly+Slab&display=swap" rel="stylesheet">
+    <style>
+        :root { --stone: #5d4037; --fire: #ff6d00; --gold: #ffd700; --bg: #2c1a1a; }
+        * { box-sizing: border-box; font-family: 'Kelly Slab', cursive; }
+        body { background: var(--bg); color: #3e2723; margin: 0; display: flex; justify-content: center; }
+
+        .cave-container { width: 100%; max-width: 950px; padding: 20px; }
+        .game-card {
+            background: #e3d5b8; border: 15px solid #3d2b1f;
+            border-image: url('https://img.freepik.com/free-vector/hand-drawn-stone-frame_23-2148943967.jpg') 30 stretch;
+            padding: 35px; border-radius: 5px; box-shadow: 0 0 100px rgba(0,0,0,1);
+            position: relative; min-height: 750px; text-align: center;
+        }
+
+        .score-board { position: absolute; top: 15px; right: 25px; font-size: 1.8rem; color: #5d4037; font-weight: 900; background: rgba(255,255,255,0.7); padding: 5px 20px; border-radius: 15px; border: 3px solid #5d4037; }
+
+        .btn-stone { background: var(--stone); color: white; border: 3px solid #000; padding: 15px 35px; font-size: 1.3rem; cursor: pointer; border-radius: 15px; margin-top: 20px; box-shadow: 0 6px 0 #2b1d0e; }
+        .btn-stone:disabled { background: #999; cursor: not-allowed; box-shadow: none; }
+
+        .item-box { background: #fff; padding: 12px; border-radius: 10px; cursor: grab; border: 2px solid #5d4037; margin: 5px; display: inline-block; font-weight: 900; box-shadow: 0 4px 0 #8d6e63; }
+        .drop-box { min-height: 120px; border: 5px dashed #5d4037; border-radius: 20px; background: rgba(255,255,255,0.2); margin-top: 15px; padding: 15px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; }
+
+        .screen { display: none; }
+        .active-screen { display: block; animation: openIn 0.5s ease-out; }
+        
+        .quiz-option { width: 100%; background: white; border: 3px solid #8d6e63; padding: 15px; margin: 8px 0; border-radius: 12px; cursor: pointer; font-size: 1.1rem; font-weight: bold; }
+        
+        .correct-ans { background: #c8e6c9 !important; border-color: #2e7d32 !important; }
+        .wrong-ans { background: #ffcdd2 !important; border-color: #c62828 !important; }
+        .feedback-text { margin-top: 15px; font-weight: bold; padding: 10px; border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="cave-container">
+    <div class="game-card">
+        <div class="score-board">Ұпай: <span id="current-score">0</span></div>
+        
+        <div id="start-screen" class="screen active-screen">
+            <h1 style="font-size: 2.8rem; color: #3d2b1f;">🏺 АДАМЗАТТЫҢ ПАЙДА БОЛУЫ</h1>
+            <p>Бұл жай ғана ойын емес, бұл - тарихқа саяхат! Барлық қатеңді бірден көрсетіп отырамын.</p>
+            <input type="text" id="p-name" placeholder="Зерттеушінің есімі" style="padding:15px; width:70%; border:4px solid #3d2b1f; border-radius:12px; text-align:center; font-size:1.2rem; margin-bottom:20px;">
+            <br>
+            <button class="btn-stone" onclick="initGame()">ЭКСПЕДИЦИЯНЫ БАСТАУ</button>
+        </div>
+
+        <div id="main-ui" style="display:none;">
+            <div id="lvl1" class="screen active-screen">
+                <h3>🦴 1-кезең: Даму тізбегі (Эволюция)</h3>
+                <p>Ежелгі адамдарды өсу ретімен (ескісінен жаңасына) орналастыр:</p>
+                <div id="evo-items">
+                    <div class="item-box" draggable="true" id="e-erectus">Тік жүретін адам</div>
+                    <div class="item-box" draggable="true" id="e-sapiens">Кроманьон (Саналы адам)</div>
+                    <div class="item-box" draggable="true" id="e-austra">Австралопитек</div>
+                    <div class="item-box" draggable="true" id="e-neander">Неандерталь адам</div>
+                    <div class="item-box" draggable="true" id="e-habilis">Епті адам</div>
+                </div>
+                <div class="drop-box" id="evo-drop" ondragover="event.preventDefault()" ondrop="dropEvo(event)"></div>
+                <div id="lvl1-feedback" class="feedback-text"></div>
+                <button class="btn-stone" id="check-lvl1" onclick="checkLvl1()">Тексеру ✅</button>
+                <button class="btn-stone" id="next-lvl1" style="display:none;" onclick="goLvl(2)">Келесі кезең →</button>
+            </div>
+
+            <div id="lvl2" class="screen">
+                <h3>📚 2-кезең: Антропологиялық тест</h3>
+                <div id="quiz-area">
+                    <p id="q-text" style="font-size: 1.2rem; font-weight: bold;"></p>
+                    <div id="q-options"></div>
+                </div>
+                <div id="lvl2-feedback" class="feedback-text"></div>
+                <button class="btn-stone" id="next-lvl2" style="display:none;" onclick="goLvl(3)">Келесі кезең →</button>
+            </div>
+
+            <div id="lvl3" class="screen">
+                <h3>🍎 3-кезең: Алғашқы кәсіптер</h3>
+                <p>Әрекеттерді тиісті себеттерге бөліп сал:</p>
+                <div id="sort-items">
+                    <div class="item-box" draggable="true" id="s1">Жидек жинау</div>
+                    <div class="item-box" draggable="true" id="s2">Мамонт аулау</div>
+                    <div class="item-box" draggable="true" id="s3">Тамыр қазу</div>
+                    <div class="item-box" draggable="true" id="s4">Балық ұстау</div>
+                    <div class="item-box" draggable="true" id="s5">Жұмыртқа жинау</div>
+                    <div class="item-box" draggable="true" id="s6">Ұсақ аңдарға тұзақ құру</div>
+                    <div class="item-box" draggable="true" id="s7">Бал жинау</div>
+                    <div class="item-box" draggable="true" id="s8">Бұғы соңынан қуу</div>
+                </div>
+                <div style="display: flex; gap: 15px; margin-top: 15px;">
+                    <div class="drop-box" style="flex:1;" id="drop-gathering" ondragover="event.preventDefault()" ondrop="dropSort(event, 'gathering')">🍎 Терімшілік</div>
+                    <div class="drop-box" style="flex:1;" id="drop-hunting" ondragover="event.preventDefault()" ondrop="dropSort(event, 'hunting')">🏹 Аңшылық</div>
+                </div>
+                <div id="lvl3-feedback" class="feedback-text"></div>
+                <button class="btn-stone" id="check-lvl3" onclick="checkLvl3()">Тексеру ✅</button>
+                <button class="btn-stone" id="finish-btn" style="display:none;" onclick="showFinal()">Қорытынды 🏁</button>
+            </div>
+        </div>
+
+        <div id="finish-screen" class="screen">
+            <h1 id="final-rank" style="font-size: 2.5rem; color: var(--fire);">Нәтиже</h1>
+            <h2 id="final-score-text">Ұпай: 0</h2>
+            <p id="final-desc"></p>
+            <button class="btn-stone" onclick="location.reload()">Қайталау</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let score = 0, player = "", qIdx = 0;
+    let userEvo = [], userSort = {gathering: [], hunting: []};
+
+    const evoCorrect = ['e-austra', 'e-habilis', 'e-erectus', 'e-neander', 'e-sapiens'];
+    const evoNames = { 'e-austra':'Австралопитек', 'e-habilis':'Епті адам', 'e-erectus':'Тік жүретін адам', 'e-neander':'Неандерталь', 'e-sapiens':'Саналы адам' };
+    
+    const sortCorrect = {
+        s1: 'gathering', s2: 'hunting', s3: 'gathering', s4: 'hunting',
+        s5: 'gathering', s6: 'hunting', s7: 'gathering', s8: 'hunting'
+    };
+
+    const quizData = [
+        {q: "Ең ежелгі адамның қалдығы алғаш рет қайдан табылды?", a: ["Азия", "Африка", "Еуропа"], c: 1, t: "Ол Оңтүстік және Шығыс Африкадағы Олдувай шатқалынан табылған."},
+        {q: "Тасты екі жағынан өңдеу әдісі қалай аталады?", a: ["Ретушь", "Чоппинг", "Микролит"], c: 1, t: "Чоппинг - тастың екі жағын ұрып өткірлеу."},
+        {q: "Епті адамның (Homo Habilis) миының көлемі қандай болды?", a: ["650 см³", "950 см³", "1300 см³"], c: 0, t: "Епті адамның миы 650 текше сантиметр болды."},
+        {q: "Синантроп адамы қай елдің аумағынан табылды?", a: ["Германия", "Қазақстан", "Қытай"], c: 2, t: "Синантроп - 'қытай адамы' деген мағынаны береді."},
+        {q: "Орта тас дәуірінің (Мезолит) ең үлкен жаңалығы?", a: ["Отты табу", "Садақ пен жебе", "Егіншілік"], c: 1, t: "Мезолитте адамдар садақ пен жебені ойлап тапты."}
+    ];
+
+    function initGame() {
+        player = document.getElementById('p-name').value || "Зерттеуші";
+        document.getElementById('start-screen').style.display = "none";
+        document.getElementById('main-ui').style.display = "block";
+        initDraggables();
+    }
+
+    function initDraggables() {
+        document.querySelectorAll('.item-box').forEach(item => {
+            item.addEventListener('dragstart', (e) => e.dataTransfer.setData('text', e.target.id));
+        });
+    }
+
+    function dropEvo(e) {
+        e.preventDefault();
+        const id = e.dataTransfer.getData('text');
+        const el = document.getElementById(id);
+        document.getElementById('evo-drop').appendChild(el);
+        if(!userEvo.includes(id)) userEvo.push(id);
+    }
+
+    function checkLvl1() {
+        let correctCount = 0;
+        let resultHTML = "<b>Нәтиже:</b><br>";
+        
+        evoCorrect.forEach((id, index) => {
+            if(userEvo[index] === id) {
+                correctCount++;
+                score += 10;
+            }
+        });
+        
+        document.getElementById('lvl1-feedback').innerHTML = `Сен ${evoCorrect.length} сатыдан ${correctCount} дұрыс қойдың. Дұрыс реттілік: Австралопитек -> Епті -> Тік жүретін -> Неандерталь -> Саналы адам.`;
+        document.getElementById('lvl1-feedback').style.background = "#fff3cd";
+        document.getElementById('current-score').textContent = score;
+        document.getElementById('check-lvl1').style.display = "none";
+        document.getElementById('next-lvl1').style.display = "inline-block";
+    }
+
+    function goLvl(lvl) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active-screen'));
+        document.getElementById('lvl' + lvl).classList.add('active-screen');
+        if(lvl === 2) loadQuiz();
+    }
+
+    function loadQuiz() {
+        const q = quizData[qIdx];
+        document.getElementById('q-text').textContent = `${qIdx + 1}. ${q.q}`;
+        const box = document.getElementById('q-options');
+        box.innerHTML = "";
+        document.getElementById('lvl2-feedback').textContent = "";
+        
+        q.a.forEach((o, i) => {
+            const b = document.createElement('button');
+            b.className = "quiz-option";
+            b.textContent = o;
+            b.onclick = () => {
+                const btns = document.querySelectorAll('.quiz-option');
+                btns.forEach(btn => btn.disabled = true);
+                if(i === q.c) {
+                    b.classList.add('correct-ans');
+                    score += 20;
+                    document.getElementById('lvl2-feedback').innerHTML = "Дұрыс! " + q.t;
+                } else {
+                    b.classList.add('wrong-ans');
+                    btns[q.c].classList.add('correct-ans');
+                    document.getElementById('lvl2-feedback').innerHTML = "Қате! " + q.t;
+                }
+                document.getElementById('current-score').textContent = score;
+                setTimeout(() => {
+                    qIdx++;
+                    if(qIdx < quizData.length) loadQuiz();
+                    else document.getElementById('next-lvl2').style.display = 'block';
+                }, 1500);
+            };
+            box.appendChild(b);
+        });
+    }
+
+    function dropSort(e, zone) {
+        e.preventDefault();
+        const id = e.dataTransfer.getData('text');
+        const el = document.getElementById(id);
+        document.getElementById('drop-' + zone).appendChild(el);
+        userSort[zone].push(id);
+    }
+
+    function checkLvl3() {
+        let correct = 0;
+        Object.keys(userSort).forEach(zone => {
+            userSort[zone].forEach(id => {
+                if(sortCorrect[id] === zone) {
+                    correct++;
+                    score += 5;
+                }
+            });
+        });
+        document.getElementById('lvl3-feedback').innerHTML = `Топтастыру аяқталды! Сен ${correct} әрекетті дұрыс таптың. Терімшілік - табиғаттың дайын өнімі, Аңшылық - аң аулау.`;
+        document.getElementById('lvl3-feedback').style.background = "#d1ecf1";
+        document.getElementById('current-score').textContent = score;
+        document.getElementById('check-lvl3').style.display = "none";
+        document.getElementById('finish-btn').style.display = "inline-block";
+    }
+
+    function showFinal() {
+        document.getElementById('main-ui').style.display = "none";
+        document.getElementById('finish-screen').style.display = "block";
+        document.getElementById('final-score-text').textContent = "Жалпы ұпайың: " + score;
+        
+        let rank = "", desc = "";
+        if(score >= 200) { rank = "🌟 ҰЛЫ ДАЛА АКАДЕМИГІ"; desc = "Керемет! Сен тарихты өте терең меңгеріпсің!"; }
+        else if(score >= 120) { rank = "📜 ТАРИХ ЗЕРТТЕУШІСІ"; desc = "Жақсы нәтиже! Сен антропологияның негізін білесің."; }
+        else { rank = "👣 ЖАС АНТРОПОЛОГ"; desc = "Талпынысың жақсы. Тақырыпты тағы бір рет оқып шықсаң, академик боласың!"; }
+        
+        document.getElementById('final-rank').textContent = rank;
+        document.getElementById('final-desc').textContent = desc;
+    }
+</script>
+</body>
+</html>
